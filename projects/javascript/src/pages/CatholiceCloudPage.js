@@ -21,6 +21,7 @@ import {
   useCecLandscapeLockOnPlay,
   useCecRotateGate,
 } from '../cec/useCecMobileOrientation';
+import { useCecMobileLite } from '../cec/useCecMobileLite';
 import {
   getCecSeasonTheme,
   getSeasonBackgroundPhotos,
@@ -139,6 +140,8 @@ function CatholiceCloudPage() {
   const inPlay = Boolean(worshiper);
   const { showRotateGate, tryLandscape, continuePortrait } = useCecRotateGate(inPlay);
   useCecLandscapeLockOnPlay(inPlay && !showRotateGate);
+  // Skip per-frame ambient effects on phones so the map stays responsive.
+  const mobileLite = useCecMobileLite();
 
   const mergeReward = (prev, { awarded = 0, rankUp, papacyLost }) => ({
     pp: (prev?.pp || 0) + awarded,
@@ -627,8 +630,12 @@ function CatholiceCloudPage() {
         <div className="cec-bg-layer cec-bg-layer--vignette" />
       </div>
 
-      <CecShootingStars key={activeThemeId} starPalette={seasonTheme.starPalette} />
-      <CecSeasonAmbience themeId={activeThemeId} />
+      {!mobileLite && (
+        <>
+          <CecShootingStars key={activeThemeId} starPalette={seasonTheme.starPalette} />
+          <CecSeasonAmbience themeId={activeThemeId} />
+        </>
+      )}
 
       <div className="cec-sprinkles" aria-hidden="true">
         {SPRINKLES.map((s) => (
