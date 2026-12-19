@@ -4695,56 +4695,71 @@
     min-height: 0;
     width: 100%;
     max-width: 100%;
-    padding: 2.55rem 0.55rem 0.25rem;
+    /* Title sits in the same row as the compact fixed header, so minimal top/bottom padding */
+    padding: max(0.15rem, env(safe-area-inset-top)) max(0.35rem, env(safe-area-inset-right))
+      max(0.1rem, env(safe-area-inset-bottom)) max(0.35rem, env(safe-area-inset-left));
     display: flex;
     flex-direction: column;
     overflow: hidden;
     align-items: center;
   }
 
+  /* Side padding keeps the one-line title clear of the header back/nav icons */
   .cec-page--play .cec-banner {
     flex-shrink: 0;
     width: 100%;
     text-align: center;
-    margin-bottom: clamp(0.35rem, 1.8dvh, 0.75rem);
-    padding: 0 0.35rem;
+    margin-bottom: 0;
+    padding: 0 7.25rem;
   }
 
   .cec-page--play .cec-banner .cec-brand-shrine {
-    margin: 0.15rem auto 0.08rem;
-    padding: 0.35rem 0.5rem 0.2rem;
+    margin: 0 auto;
+    padding: 0.05rem 0.35rem 0;
   }
 
   .cec-page--play .cec-title.cec-brand-title {
-    font-size: clamp(1.55rem, 5.2dvh, 2.45rem);
+    font-size: clamp(1rem, 3.8dvh, 1.45rem);
     margin-bottom: 0;
     letter-spacing: 0.025em;
-    line-height: 1.02;
+    line-height: 1;
+    white-space: nowrap;
   }
 
   .cec-page--play .cec-subtitle {
-    font-size: clamp(0.72rem, 2.35dvh, 0.95rem);
-    line-height: 1.2;
-    max-width: 36rem;
-    margin: 0 auto;
+    display: none;
   }
 
   .cec-page--play .cec-bottom-tagline {
     display: none;
   }
 
+  /* Float Rules in the bottom-center corner so it doesn't shrink the map's vertical space */
+  .cec-page--play .cec-rules-link {
+    position: fixed;
+    left: 50%;
+    bottom: max(0.1rem, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 20;
+    margin: 0;
+    padding: 0.1rem 0.45rem;
+    font-size: clamp(0.58rem, 1.8dvh, 0.7rem);
+    line-height: 1.1;
+  }
+
   .cec-page--play .cec-play-row {
     flex: 1 1 auto;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(148px, 24vw) minmax(0, 1fr);
+    grid-template-columns: minmax(102px, 16.5vw) minmax(0, 1fr);
     grid-template-areas: 'worshiper map';
-    gap: clamp(0.55rem, 2vw, 1rem);
+    gap: clamp(0.25rem, 1vw, 0.5rem);
     width: 100%;
     max-width: min(100%, 1280px);
     margin: 0;
-    padding: 0 0.15rem;
-    align-items: start;
+    padding: 0 0.1rem;
+    /* Stretch so the map column gets the full remaining height */
+    align-items: stretch;
   }
 
   .cec-page--play .cec-worshiper-stage {
@@ -4753,6 +4768,7 @@
     top: auto;
     align-self: end;
     min-height: 0;
+    max-height: 100%;
     max-width: 100%;
     overflow-x: hidden;
     overflow-y: auto;
@@ -4827,18 +4843,20 @@
     min-height: 0;
     height: 100%;
     width: 100%;
-    max-width: min(100%, calc((100dvh - 8rem) * 1.45));
+    max-width: 100%;
     margin: 0 auto;
   }
 
+  /* Right padding keeps the clock clear of the compact header's home/contact icons */
   .cec-page--play .cec-layout-head {
     flex-shrink: 0;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.05rem;
+    padding-right: 6.5rem;
   }
 
   .cec-page--play .cec-layout-foot {
     flex-shrink: 0;
-    margin-top: clamp(0.85rem, 2.8dvh, 1.75rem);
+    margin-top: 0.05rem;
   }
 
   .cec-page--play .cec-ecclesiastical-season {
@@ -4851,32 +4869,36 @@
     text-align: right;
   }
 
+  /* Size container: the map frame measures the space left after header, banner, and clock */
   .cec-page--play .cec-playfield--map {
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
     align-items: center;
     justify-content: center;
+    container-type: size;
   }
 
+  /*
+   * Stretch the map to fill the full landscape playfield width and height.
+   * Buildings use % coordinates inside .cec-map-stops (inset: 0), so they stay on the path.
+   */
   .cec-page--play .cec-map-frame {
-    width: auto;
+    width: 100%;
     height: 100%;
     max-width: 100%;
-    max-height: calc(100dvh - 7.25rem);
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    max-height: 100%;
+    aspect-ratio: auto;
+    margin: 0;
   }
 
   .cec-page--play .cec-map-base {
     display: block;
-    width: auto;
-    height: auto;
+    width: 100%;
+    height: 100%;
     max-width: 100%;
-    max-height: calc(100dvh - 7.5rem);
-    object-fit: contain;
+    max-height: 100%;
+    object-fit: fill;
   }
 
   .cec-page--play .cec-building-img {
@@ -5605,5 +5627,79 @@
 @media (max-height: 31rem) and (orientation: landscape) {
   .cec-faction-panel {
     max-height: calc(100dvh - 1rem);
+  }
+}
+
+/*
+ * Mobile-only compact site header. Scoped to .cec-page so Header.css and every
+ * other page stay untouched; 900px matches the CEC phone/tablet breakpoint.
+ */
+@media (max-width: 900px) {
+  .cec-page .header {
+    padding: max(0.2rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right)) 0.2rem
+      max(0.5rem, env(safe-area-inset-left));
+  }
+
+  .cec-page .header-nav {
+    gap: 0.35rem;
+  }
+
+  /* Icon-only nav; 44px boxes keep tap targets comfortable */
+  .cec-page .header .nav-icon {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .cec-page .header .nav-icon span {
+    display: none;
+  }
+
+  .cec-page .header .icon-wrapper,
+  .cec-page .header .icon-wrapper.small {
+    width: 22px;
+    height: 22px;
+    margin-bottom: 0;
+  }
+
+  .cec-page .header-left .nav-icon img {
+    width: 28px;
+    height: auto;
+  }
+}
+
+/* Snappier feel on touch phones: instant taps and quicker popup entrances */
+@media (max-width: 900px) and (hover: none) and (pointer: coarse) {
+  /* Removes the double-tap-zoom wait so taps register immediately */
+  .cec-page a,
+  .cec-page button,
+  .cec-page .cec-building-hit {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .cec-toast-overlay:not(.cec-toast-overlay--amen),
+  .cec-bulletin-overlay,
+  .cec-reward-overlay {
+    animation-duration: 0.15s;
+  }
+
+  .cec-toast-overlay:not(.cec-toast-overlay--amen) .cec-toast-frame-wrap,
+  .cec-bulletin-panel,
+  .cec-reward-panel {
+    animation-duration: 0.22s;
+  }
+
+  /* Background blur behind popups is costly to repaint on phone GPUs; dim alone reads fine */
+  .cec-toast-overlay,
+  .cec-bulletin-overlay,
+  .cec-reward-overlay {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Static title glow instead of an infinitely animated 26px blur */
+  .cec-page--play .cec-brand-shrine::before {
+    animation: none;
   }
 }

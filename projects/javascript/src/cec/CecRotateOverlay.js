@@ -11,7 +11,7 @@ function CecRotateOverlay({ onTryLandscape, onContinuePortrait }) {
           Rotate for the map
         </h2>
         <p className="cec-rotate-copy">
-          Catholic e Cloud fits best sideways. Turn your phone to landscape.
+          Turn your phone to landscape to see the whole parish map.
         </p>
         <button type="button" className="cec-rotate-primary" onClick={onTryLandscape}>
           Use landscape
