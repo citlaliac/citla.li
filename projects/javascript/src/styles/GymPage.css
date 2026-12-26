@@ -1,0 +1,724 @@
+/*
+ * /gym: weekly workout checklist. Flat, list-style layout: hairline dividers
+ * instead of cards, small radii, plain-text badges. Mobile-first; rows go
+ * side-by-side (name left, boxes right) from 640px.
+ */
+
+/* Manrope for /gym only. The site sets Kodchasan on every element, so this has to win. */
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+.gym-page,
+.gym-page * {
+  font-family: 'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif !important;
+}
+
+.gym-page {
+  --gym-bg: #fbfaf8;
+  --gym-ink: #161616;
+  --gym-muted: #7b7670;
+  --gym-line: #e4e0da;
+  --gym-box-line: #c9c3ba;
+  --gym-accent: #2f7d5b;
+  --gym-accent-soft: #9cc8b4;
+  --gym-danger: #b3261e;
+  --gym-radius: 3px;
+
+  min-height: 100dvh;
+  background: var(--gym-bg);
+  color: var(--gym-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* :where keeps this reset at zero specificity so single-class rules below still apply. */
+:where(.gym-page) button {
+  font: inherit;
+  touch-action: manipulation; /* no double-tap zoom delay on iOS/Android */
+}
+
+.gym-main {
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1rem calc(5rem + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+/* ---------- Header ---------- */
+
+.gym-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.9rem;
+  margin-bottom: 0.4rem;
+  border-bottom: 2px solid var(--gym-ink);
+}
+
+.gym-title {
+  margin: 0;
+  font-size: 2.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.gym-sub {
+  margin: 0.15rem 0 0;
+  color: var(--gym-muted);
+  font-size: 0.85rem;
+}
+
+/* Sections-done counter, plain text. */
+.gym-goal-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.gym-goal-pill--all {
+  color: var(--gym-accent);
+}
+
+.gym-goal-pill-label {
+  color: var(--gym-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* ---------- Sections & rows ---------- */
+
+.gym-sections {
+  transition: opacity 0.15s ease;
+}
+
+.gym-sections--loading {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.gym-section {
+  margin-top: 1.6rem;
+}
+
+.gym-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--gym-ink);
+}
+
+.gym-section-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* Section progress ("2/6"); turns green with a ✓ once the section goal is reached. */
+.gym-section-check {
+  color: var(--gym-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gym-section-check--done {
+  color: var(--gym-accent);
+}
+
+.gym-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.gym-row,
+.gym-stat {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--gym-line);
+}
+
+.gym-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.gym-row-name {
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.gym-row-count {
+  flex-shrink: 0;
+  color: var(--gym-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.gym-row--active .gym-row-count {
+  color: var(--gym-accent);
+}
+
+.gym-row-unit {
+  color: var(--gym-muted);
+  font-weight: 500;
+}
+
+/* ---------- Checkboxes ---------- */
+
+.gym-boxes {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.gym-box {
+  aspect-ratio: 1;
+  min-height: 2.25rem; /* ~36px floor keeps it tappable on small phones */
+  max-height: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: var(--gym-radius);
+  border: 1.5px solid var(--gym-box-line);
+  background: transparent;
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.1s ease, border-color 0.1s ease;
+}
+
+.gym-box:active {
+  border-color: var(--gym-accent);
+}
+
+.gym-box:focus-visible {
+  outline: 2px solid var(--gym-accent);
+  outline-offset: 2px;
+}
+
+.gym-box--done {
+  border-color: var(--gym-accent);
+  background: var(--gym-accent);
+}
+
+.gym-box--pending {
+  opacity: 0.6;
+}
+
+.gym-box-value {
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Buttons & inputs ---------- */
+
+/*
+ * Scoped under .gym-page with two+ classes: ResumePage.css ships a global
+ * `button[type="submit"]` (and :hover) rule that would otherwise repaint these blue.
+ */
+.gym-page .gym-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 48px;
+  padding: 0.7rem 1.1rem;
+  border-radius: var(--gym-radius);
+  border: none;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gym-page .gym-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.gym-page .gym-btn.gym-btn--primary {
+  background: var(--gym-ink);
+  color: #fff;
+}
+
+.gym-page .gym-btn.gym-btn--ghost {
+  background: transparent;
+  color: var(--gym-muted);
+}
+
+.gym-page .gym-btn.gym-btn--danger {
+  background: transparent;
+  color: var(--gym-danger);
+}
+
+.gym-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--gym-muted);
+}
+
+.gym-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.75rem 0;
+  border: none;
+  border-bottom: 1.5px solid var(--gym-box-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--gym-ink);
+  font-size: 1.05rem; /* 16px+ stops iOS from zooming on focus */
+}
+
+.gym-input:focus {
+  outline: none;
+  border-bottom-color: var(--gym-ink);
+}
+
+.gym-error {
+  margin: 0;
+  color: var(--gym-danger);
+  font-size: 0.88rem;
+}
+
+/* ---------- Login ---------- */
+
+.gym-login {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  box-sizing: border-box;
+}
+
+.gym-login-title {
+  margin: 0;
+  font-size: 3.1rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.gym-login-copy {
+  margin: 0.15rem 0 1.75rem;
+  color: var(--gym-muted);
+}
+
+.gym-demo-banner {
+  max-width: 20rem;
+  margin: -0.75rem 0 1.25rem;
+  color: #7a5c00;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.gym-login-form {
+  width: min(100%, 20rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* ---------- Value sheet (weight / time) ---------- */
+
+.gym-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(20, 18, 15, 0.4);
+  animation: gym-fade-in 0.15s ease;
+}
+
+.gym-modal {
+  width: 100%;
+  max-width: 30rem;
+  box-sizing: border-box;
+  padding: 1.5rem 1.25rem calc(1rem + env(safe-area-inset-bottom));
+  border-radius: 8px 8px 0 0;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.9rem;
+  animation: gym-sheet-up 0.18s ease;
+}
+
+.gym-modal-title {
+  margin: 0;
+  font-size: 1.9rem;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: -0.02em;
+}
+
+.gym-modal-sub {
+  margin: -0.6rem 0 0.2rem;
+  color: var(--gym-muted);
+  text-align: center;
+}
+
+.gym-modal-input-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.gym-modal-step {
+  flex-shrink: 0;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: var(--gym-radius);
+  border: 1.5px solid var(--gym-box-line);
+  background: transparent;
+  color: var(--gym-ink);
+  font-size: 1.9rem;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gym-modal-step:active {
+  border-color: var(--gym-ink);
+}
+
+.gym-modal-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.gym-modal-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.2rem 0;
+  border: none;
+  border-bottom: 2px solid var(--gym-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--gym-ink);
+  font-size: clamp(3rem, 16vw, 4.5rem);
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.gym-modal-input:focus {
+  outline: none;
+  border-bottom-color: var(--gym-ink);
+}
+
+.gym-modal-unit {
+  margin-top: 0.3rem;
+  color: var(--gym-muted);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.gym-page .gym-btn.gym-modal-save {
+  width: 100%;
+  min-height: 3.6rem;
+  font-size: 1.2rem;
+  background: var(--gym-accent);
+}
+
+.gym-modal-secondary {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.gym-page .gym-modal-secondary .gym-btn {
+  flex: 1;
+}
+
+@keyframes gym-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes gym-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gym-modal-backdrop,
+  .gym-modal {
+    animation: none;
+  }
+}
+
+/* ---------- Stats ---------- */
+
+/* Range tabs: plain text, active one underlined. */
+.gym-segment {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 0.6rem;
+}
+
+.gym-segment-btn {
+  min-height: 2.75rem;
+  padding: 0;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--gym-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gym-segment-btn--active {
+  border-bottom-color: var(--gym-ink);
+  color: var(--gym-ink);
+}
+
+.gym-range-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0.25rem 0 0;
+}
+
+.gym-range-label {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.gym-range-arrow {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--gym-ink);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gym-range-arrow:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.gym-stat .gym-row-head {
+  margin-bottom: 0.4rem;
+}
+
+.gym-stat-count {
+  flex-shrink: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gym-stat-rate {
+  color: var(--gym-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.gym-section-summary {
+  color: var(--gym-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.gym-bar {
+  height: 4px;
+  background: var(--gym-line);
+}
+
+.gym-bar-fill {
+  height: 100%;
+  background: var(--gym-accent);
+  transition: width 0.3s ease;
+}
+
+.gym-bar--section {
+  margin: 0.5rem 0 0.1rem;
+}
+
+.gym-bar-fill--soft {
+  background: var(--gym-accent-soft);
+}
+
+/* Weight/time numbers under a tracked exercise. */
+.gym-values {
+  margin-top: 0.6rem;
+}
+
+.gym-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.gym-metric dt {
+  color: var(--gym-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.gym-metric dd {
+  margin: 0.1rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gym-spark {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin-top: 0.5rem;
+  overflow: visible;
+}
+
+.gym-spark polyline {
+  stroke: var(--gym-accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.gym-page .gym-btn.gym-signout {
+  display: flex;
+  margin: 1.5rem auto 0;
+}
+
+/* ---------- Toast & bottom nav ---------- */
+
+.gym-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  z-index: 60;
+  transform: translateX(-50%);
+  max-width: calc(100% - 2rem);
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--gym-radius);
+  background: var(--gym-ink);
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.gym-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  padding: 0 0.75rem env(safe-area-inset-bottom);
+  background: var(--gym-bg);
+  border-top: 1px solid var(--gym-line);
+}
+
+.gym-nav-link {
+  flex: 1;
+  max-width: 12rem;
+  padding: 0.9rem 0.5rem;
+  border-top: 2px solid transparent;
+  margin-top: -1px;
+  color: var(--gym-muted);
+  text-align: center;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.gym-nav-link.active {
+  border-top-color: var(--gym-ink);
+  color: var(--gym-ink);
+}
+
+/* ---------- Wider screens ---------- */
+
+@media (min-width: 640px) {
+  .gym-main {
+    padding-top: 2rem;
+  }
+
+  .gym-title {
+    font-size: 2.75rem;
+  }
+
+  .gym-section-title {
+    font-size: 1.15rem;
+  }
+
+  /* Name on the left, boxes on the right. */
+  .gym-row {
+    display: grid;
+    grid-template-columns: minmax(8rem, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .gym-row .gym-row-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    margin-bottom: 0;
+  }
+
+  .gym-boxes {
+    grid-template-columns: repeat(7, 2.6rem);
+  }
+
+  .gym-box {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+
+  /* Centered dialog instead of a bottom sheet. */
+  .gym-modal-backdrop {
+    align-items: center;
+    padding: 1.5rem;
+  }
+
+  .gym-modal {
+    border-radius: 8px;
+    padding-bottom: 1.25rem;
+    animation: gym-fade-in 0.15s ease;
+  }
+}
+
+@media (hover: hover) {
+  .gym-box:not(.gym-box--done):hover {
+    border-color: var(--gym-accent);
+  }
+
+  .gym-nav-link:hover,
+  .gym-segment-btn:hover {
+    color: var(--gym-ink);
+  }
+}

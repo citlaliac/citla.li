@@ -65,6 +65,7 @@ export const CMAP_SECTIONS = [
       { path: '/meals/*', label: 'Meal planner' },
       { path: '/finance/*', label: 'Finance (Oops)' },
       { path: '/finance2/*', label: 'Finance2 UI playground' },
+      { path: '/gym/*', label: 'Gym tracker' },
     ],
   },
 ];

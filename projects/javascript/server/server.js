@@ -193,6 +193,9 @@ registerCecAccountRoutes(app, getConnection);
 const { registerFinanceRoutes } = require('./finance-routes');
 registerFinanceRoutes(app, getConnection);
 
+const { registerGymRoutes } = require('./gym-routes');
+registerGymRoutes(app, getConnection);
+
 /**
  * Liturgical calendar proxy (Church Calendar API — avoids browser CORS).
  * GET /api/liturgical/today

@@ -79,3 +79,22 @@ GOOGLE_PRIVATE_KEY=
 Generate a password hash: `node -e "console.log(require('bcryptjs').hashSync('your-password', 10))"`
 
 Tables seed from `schema-finance.sql` on first request. Production: `finance-api.php?resource=...&action=...`
+
+## Gym tracker (local dev)
+
+Private module at `/gym` (not linked from site nav). Mirrors `gym-api.php`. Exercises are defined in
+`src/gym/gymExercises.js`; the API only stores one row per completed exercise in `gym_logs`.
+
+| Method | Path | Notes |
+|--------|------|--------|
+| POST | `/api/gym/auth/login` | Body: `{ password, rememberDays }` |
+| GET | `/api/gym/logs?start=YYYY-MM-DD&end=YYYY-MM-DD` | Bearer token; max ~1 year per request |
+| POST | `/api/gym/logs` | Body: `{ exerciseSlug, performedOn, value?, unit? }` |
+| PATCH | `/api/gym/logs/:id` | Body: `{ value, unit? }` |
+| DELETE | `/api/gym/logs/:id` | |
+| GET | `/api/gym/last-values` | Latest weight/time per exercise (prefills the input) |
+
+Password: `GYM_ADMIN_PASSWORD_HASH` / `GYM_ADMIN_PASSWORD` if set, otherwise the finance password.
+Tables come from `schema-gym.sql` locally and `gym_ensure_tables` in production.
+
+No MySQL locally? Start the UI with `REACT_APP_GYM_DEMO=true` to keep gym data in browser localStorage.
