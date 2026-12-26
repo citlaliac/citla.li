@@ -33,7 +33,8 @@ function GymExerciseRow({ exercise, logs, onAdd, onOpenLog }) {
           const className = ['gym-box', log && 'gym-box--done', log?.pending && 'gym-box--pending']
             .filter(Boolean)
             .join(' ');
-          const valueLabel = log?.value != null ? formatBoxValue(log.value) : '';
+          // Old stretch logs may still have minutes saved. Plain exercises show a check only.
+          const valueLabel = exercise.track && log?.value != null ? formatBoxValue(log.value) : '';
 
           return (
             <button
