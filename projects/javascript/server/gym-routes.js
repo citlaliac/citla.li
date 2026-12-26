@@ -44,15 +44,15 @@ async function ensureGymTables(connection) {
   tablesReady = true;
 }
 
-/** GYM_* password wins; falls back to the finance password like gym-db.php. */
+/** Keep in sync with GYM_DEFAULT_PASSCODE in gym-db.php. */
+const GYM_DEFAULT_PASSCODE = '8873';
+
+/** Gym passcode. GYM_* env wins; otherwise the default. Finance password is not accepted. */
 async function verifyAdminPassword(password) {
-  for (const prefix of ['GYM', 'FINANCE']) {
-    const hash = process.env[`${prefix}_ADMIN_PASSWORD_HASH`];
-    if (hash) return bcrypt.compare(password, hash);
-    const plain = process.env[`${prefix}_ADMIN_PASSWORD`];
-    if (plain) return password === plain;
-  }
-  return false;
+  const hash = process.env.GYM_ADMIN_PASSWORD_HASH;
+  if (hash) return bcrypt.compare(password, hash);
+  const plain = process.env.GYM_ADMIN_PASSWORD || GYM_DEFAULT_PASSCODE;
+  return password === plain;
 }
 
 async function authenticate(connection, req) {
