@@ -52,6 +52,7 @@ import MealsLayout from './meals/MealsLayout';
 import FinanceLayout from './finance/FinanceLayout';
 // Isolated UI playground — shares finance API, not live /finance styles/structure edits.
 import Finance2Layout from './finance2/Finance2Layout';
+import GymLayout from './gym/GymLayout';
 import NotFoundPage from './pages/NotFoundPage';
 import './styles.css';
 
@@ -121,6 +122,7 @@ function App() {
           <Route path="/meals/*" element={<MealsLayout />} />
           <Route path="/finance/*" element={<FinanceLayout />} />
           <Route path="/finance2/*" element={<Finance2Layout />} />
+          <Route path="/gym/*" element={<GymLayout />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>

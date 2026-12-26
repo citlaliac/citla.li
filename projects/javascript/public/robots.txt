@@ -28,6 +28,7 @@ Allow: /
 
 # Block access to admin or private areas (if any exist in the future)
 Disallow: /finance
+Disallow: /gym
 Disallow: /admin/
 Disallow: /private/
 Disallow: /api/

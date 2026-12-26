@@ -1,0 +1,256 @@
+/**
+ * Gym tracker API for local dev. Mirrors production gym-api.php.
+ *
+ *   POST   /api/gym/auth/login        { password, rememberDays }
+ *   GET    /api/gym/logs?start=&end=  logs with performed_on in [start, end]
+ *   POST   /api/gym/logs              { exerciseSlug, performedOn, value?, unit? }
+ *   PATCH  /api/gym/logs/:id          { value, unit? }
+ *   DELETE /api/gym/logs/:id
+ *   GET    /api/gym/last-values       most recent weight/time per exercise
+ */
+const express = require('express');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const bcrypt = require('bcryptjs');
+
+const MAX_RANGE_DAYS = 370;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+let tablesReady = false;
+
+function jsonOk(res, data = {}) {
+  res.json({ success: true, ...data });
+}
+
+function jsonError(res, message, status = 400) {
+  res.status(status).json({ success: false, error: message });
+}
+
+function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+async function ensureGymTables(connection) {
+  if (tablesReady) return;
+  const sql = fs.readFileSync(path.join(__dirname, 'schema-gym.sql'), 'utf8');
+  const statements = sql
+    .split(';')
+    .map((s) => s.replace(/^\s*--.*$/gm, '').trim())
+    .filter(Boolean);
+  for (const stmt of statements) {
+    await connection.query(stmt);
+  }
+  tablesReady = true;
+}
+
+/** GYM_* password wins; falls back to the finance password like gym-db.php. */
+async function verifyAdminPassword(password) {
+  for (const prefix of ['GYM', 'FINANCE']) {
+    const hash = process.env[`${prefix}_ADMIN_PASSWORD_HASH`];
+    if (hash) return bcrypt.compare(password, hash);
+    const plain = process.env[`${prefix}_ADMIN_PASSWORD`];
+    if (plain) return password === plain;
+  }
+  return false;
+}
+
+async function authenticate(connection, req) {
+  const match = (req.headers.authorization || '').match(/^Bearer\s+(\S+)$/i);
+  if (!match) return false;
+  const [rows] = await connection.execute(
+    'SELECT id FROM gym_sessions WHERE token_hash = ? AND expires_at > NOW() LIMIT 1',
+    [hashToken(match[1])]
+  );
+  return rows.length > 0;
+}
+
+function isIsoDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+}
+
+function isValidSlug(value) {
+  return typeof value === 'string' && /^[a-z0-9-]{1,48}$/.test(value);
+}
+
+/** @returns {{ value: number|null, error?: string }} */
+function parseValue(raw) {
+  if (raw === null || raw === undefined || raw === '') return { value: null };
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return { value: null, error: 'Value must be a number' };
+  if (num < 0 || num > 99999) return { value: null, error: 'Value is out of range' };
+  return { value: Math.round(num * 100) / 100 };
+}
+
+function parseUnit(raw) {
+  const unit = String(raw ?? '').trim();
+  return unit ? unit.slice(0, 8) : null;
+}
+
+/** mysql2 returns DATE as a local-midnight Date; format with local parts to avoid a UTC day shift. */
+function toIsoDate(value) {
+  if (!(value instanceof Date)) return String(value).slice(0, 10);
+  const m = String(value.getMonth() + 1).padStart(2, '0');
+  const d = String(value.getDate()).padStart(2, '0');
+  return `${value.getFullYear()}-${m}-${d}`;
+}
+
+function logFromRow(row) {
+  return {
+    id: Number(row.id),
+    exerciseSlug: row.exercise_slug,
+    performedOn: toIsoDate(row.performed_on),
+    value: row.value != null ? Number(row.value) : null,
+    unit: row.unit,
+    createdAt: row.created_at,
+  };
+}
+
+async function fetchLog(connection, id) {
+  const [rows] = await connection.execute(
+    'SELECT id, exercise_slug, performed_on, value, unit, created_at FROM gym_logs WHERE id = ?',
+    [id]
+  );
+  return rows.length ? logFromRow(rows[0]) : null;
+}
+
+function registerGymRoutes(app, getConnection) {
+  const router = express.Router();
+
+  // Open one connection per request and close it once the response is sent.
+  router.use(async (req, res, next) => {
+    let connection;
+    try {
+      connection = await getConnection();
+      await ensureGymTables(connection);
+      req.gymDb = connection;
+      res.on('finish', () => connection.end().catch(() => {}));
+      next();
+    } catch (err) {
+      if (connection) await connection.end().catch(() => {});
+      jsonError(res, err.message || 'Gym DB error', 500);
+    }
+  });
+
+  router.post('/auth/login', async (req, res) => {
+    try {
+      const password = String(req.body?.password || '');
+      if (!password) return jsonError(res, 'Password is required');
+      if (!(await verifyAdminPassword(password))) return jsonError(res, 'Invalid password', 401);
+      const days = Math.max(1, Math.min(365, Number(req.body?.rememberDays) || 90));
+      const token = crypto.randomBytes(32).toString('hex');
+      const expiresAt = new Date(Date.now() + days * MS_PER_DAY);
+      await req.gymDb.execute('INSERT INTO gym_sessions (token_hash, expires_at) VALUES (?, ?)', [
+        hashToken(token),
+        expiresAt,
+      ]);
+      return jsonOk(res, { token, expiresAt, days });
+    } catch (err) {
+      return jsonError(res, err.message || 'Login failed', 500);
+    }
+  });
+
+  // Everything below requires a valid session.
+  router.use(async (req, res, next) => {
+    try {
+      if (!(await authenticate(req.gymDb, req))) return jsonError(res, 'Not authenticated', 401);
+      return next();
+    } catch (err) {
+      return jsonError(res, err.message, 500);
+    }
+  });
+
+  router.get('/logs', async (req, res) => {
+    try {
+      const { start, end } = req.query;
+      if (!isIsoDate(start) || !isIsoDate(end) || start > end) {
+        return jsonError(res, 'start and end must be YYYY-MM-DD with start <= end');
+      }
+      const days = (new Date(end) - new Date(start)) / MS_PER_DAY;
+      if (days > MAX_RANGE_DAYS) return jsonError(res, 'Range is too long');
+      const [rows] = await req.gymDb.execute(
+        `SELECT id, exercise_slug, performed_on, value, unit, created_at
+         FROM gym_logs WHERE performed_on BETWEEN ? AND ?
+         ORDER BY performed_on ASC, id ASC`,
+        [start, end]
+      );
+      return jsonOk(res, { logs: rows.map(logFromRow) });
+    } catch (err) {
+      return jsonError(res, err.message, 500);
+    }
+  });
+
+  router.post('/logs', async (req, res) => {
+    try {
+      const { exerciseSlug, performedOn } = req.body || {};
+      if (!isValidSlug(exerciseSlug)) return jsonError(res, 'exerciseSlug is invalid');
+      if (!isIsoDate(performedOn)) return jsonError(res, 'performedOn must be YYYY-MM-DD');
+      const { value, error } = parseValue(req.body?.value);
+      if (error) return jsonError(res, error);
+      const unit = value === null ? null : parseUnit(req.body?.unit);
+      const [result] = await req.gymDb.execute(
+        'INSERT INTO gym_logs (exercise_slug, performed_on, value, unit) VALUES (?, ?, ?, ?)',
+        [exerciseSlug, performedOn, value, unit]
+      );
+      return jsonOk(res, { log: await fetchLog(req.gymDb, result.insertId) });
+    } catch (err) {
+      return jsonError(res, err.message, 500);
+    }
+  });
+
+  router.patch('/logs/:id', async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const { value, error } = parseValue(req.body?.value);
+      if (error) return jsonError(res, error);
+      const unit = value === null ? null : parseUnit(req.body?.unit);
+      await req.gymDb.execute('UPDATE gym_logs SET value = ?, unit = COALESCE(?, unit) WHERE id = ?', [
+        value,
+        unit,
+        id,
+      ]);
+      const log = await fetchLog(req.gymDb, id);
+      if (!log) return jsonError(res, 'Log not found', 404);
+      return jsonOk(res, { log });
+    } catch (err) {
+      return jsonError(res, err.message, 500);
+    }
+  });
+
+  router.delete('/logs/:id', async (req, res) => {
+    try {
+      await req.gymDb.execute('DELETE FROM gym_logs WHERE id = ?', [Number(req.params.id)]);
+      return jsonOk(res);
+    } catch (err) {
+      return jsonError(res, err.message, 500);
+    }
+  });
+
+  router.get('/last-values', async (req, res) => {
+    try {
+      const [rows] = await req.gymDb.execute(
+        `SELECT l.exercise_slug, l.value, l.unit
+         FROM gym_logs l
+         JOIN (
+           SELECT exercise_slug, MAX(id) AS max_id
+           FROM gym_logs WHERE value IS NOT NULL
+           GROUP BY exercise_slug
+         ) latest ON latest.max_id = l.id`
+      );
+      const lastValues = {};
+      for (const row of rows) {
+        lastValues[row.exercise_slug] = { value: Number(row.value), unit: row.unit };
+      }
+      return jsonOk(res, { lastValues });
+    } catch (err) {
+      return jsonError(res, err.message, 500);
+    }
+  });
+
+  app.use('/api/gym', router);
+}
+
+module.exports = { registerGymRoutes };
