@@ -27,6 +27,12 @@ describe('GYM_EXERCISES config', () => {
     GYM_EXERCISES.forEach((e) => expect(ids.has(e.category)).toBe(true));
   });
 
+  test('stretch is a plain checkbox with no time entry', () => {
+    const stretch = GYM_EXERCISES.find((e) => e.slug === 'stretch');
+    expect(stretch).toBeTruthy();
+    expect(stretch.track).toBeUndefined();
+  });
+
   test('tracked exercises declare kind, unit, and a positive step', () => {
     GYM_EXERCISES.filter((e) => e.track).forEach(({ track }) => {
       expect(['weight', 'time']).toContain(track.kind);

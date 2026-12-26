@@ -43,7 +43,8 @@ export const GYM_EXERCISES = [
   { slug: 'walk-warm-up', name: 'Walk warm-up', category: 'cardio', track: MINUTES },
   { slug: 'bike', name: 'Bike', category: 'cardio', track: MINUTES },
   { slug: 'arm-bike', name: 'Arm bike', category: 'cardio', track: MINUTES },
-  { slug: 'stretch', name: 'Stretch', category: 'cardio', track: MINUTES },
+  // Stretch is a plain tick: no minutes to enter.
+  { slug: 'stretch', name: 'Stretch', category: 'cardio' },
 
   // Legs & glutes
   { slug: 'leg-extension', name: 'Leg extension', category: 'lower', track: POUNDS },

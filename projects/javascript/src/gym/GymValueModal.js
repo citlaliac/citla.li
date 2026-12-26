@@ -16,7 +16,7 @@ import React, { useEffect, useRef, useState } from 'react';
 function GymValueModal({ exercise, initialValue, isEdit, onSave, onRemove, onClose }) {
   const { kind, unit, step = 1 } = exercise.track;
   const [text, setText] = useState(initialValue != null ? String(initialValue) : '');
-  const inputRef = useRef(null);
+  const dialogRef = useRef(null);
 
   const numeric = Number(text);
   const isValid = text.trim() !== '' && Number.isFinite(numeric) && numeric >= 0;
@@ -29,8 +29,9 @@ function GymValueModal({ exercise, initialValue, isEdit, onSave, onRemove, onClo
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    inputRef.current?.focus({ preventScroll: true });
-    inputRef.current?.select();
+    // Focus the sheet, not the number. Focusing the input pops the phone keypad
+    // before the person has chosen to type; tapping the number still opens it.
+    dialogRef.current?.focus({ preventScroll: true });
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKey);
@@ -55,10 +56,12 @@ function GymValueModal({ exercise, initialValue, isEdit, onSave, onRemove, onClo
   return (
     <div className="gym-modal-backdrop" onClick={onClose}>
       <form
+        ref={dialogRef}
         className="gym-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
       >
@@ -78,7 +81,6 @@ function GymValueModal({ exercise, initialValue, isEdit, onSave, onRemove, onClo
           </button>
           <label className="gym-modal-field">
             <input
-              ref={inputRef}
               className="gym-modal-input"
               type="text"
               inputMode="decimal"
