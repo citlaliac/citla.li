@@ -25,7 +25,8 @@ function later(data) {
 
 export const gymLocalStore = {
   login(password) {
-    if (!password) return Promise.reject(new Error('Password is required'));
+    // Demo mirrors the live default passcode so the pad can be tried offline.
+    if (password !== '8873') return Promise.reject(new Error('Wrong passcode'));
     return later({ token: 'gym-demo-token' });
   },
 

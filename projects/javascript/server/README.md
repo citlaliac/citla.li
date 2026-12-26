@@ -94,7 +94,7 @@ Private module at `/gym` (not linked from site nav). Mirrors `gym-api.php`. Exer
 | DELETE | `/api/gym/logs/:id` | |
 | GET | `/api/gym/last-values` | Latest weight/time per exercise (prefills the input) |
 
-Password: `GYM_ADMIN_PASSWORD_HASH` / `GYM_ADMIN_PASSWORD` if set, otherwise the finance password.
+Passcode: `GYM_ADMIN_PASSWORD_HASH` / `GYM_ADMIN_PASSWORD` if set, otherwise the default in `gym-db.php`. The finance password does not unlock `/gym`.
 Tables come from `schema-gym.sql` locally and `gym_ensure_tables` in production.
 
 No MySQL locally? Start the UI with `REACT_APP_GYM_DEMO=true` to keep gym data in browser localStorage.

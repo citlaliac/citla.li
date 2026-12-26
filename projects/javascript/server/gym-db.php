@@ -113,22 +113,23 @@ function gym_ensure_tables($conn) {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
 }
 
+/** Default gym passcode when the server .env does not set GYM_ADMIN_PASSWORD. */
+const GYM_DEFAULT_PASSCODE = '8873';
+
 /**
- * GYM_ADMIN_PASSWORD(_HASH) wins; otherwise falls back to the finance password
- * so /gym works without adding new secrets to the server .env.
+ * Gym passcode. GYM_ADMIN_PASSWORD_HASH or GYM_ADMIN_PASSWORD in .env wins;
+ * otherwise the default passcode. The finance password is not accepted here.
  */
 function gym_verify_password($password) {
-    foreach (['GYM', 'FINANCE'] as $prefix) {
-        $hash = gym_env($prefix . '_ADMIN_PASSWORD_HASH');
-        if ($hash !== '') {
-            return password_verify($password, $hash);
-        }
-        $plain = gym_env($prefix . '_ADMIN_PASSWORD');
-        if ($plain !== '') {
-            return hash_equals($plain, $password);
-        }
+    $hash = gym_env('GYM_ADMIN_PASSWORD_HASH');
+    if ($hash !== '') {
+        return password_verify($password, $hash);
     }
-    return false;
+    $plain = gym_env('GYM_ADMIN_PASSWORD');
+    if ($plain === '') {
+        $plain = GYM_DEFAULT_PASSCODE;
+    }
+    return hash_equals($plain, $password);
 }
 
 function gym_hash_token($token) {
