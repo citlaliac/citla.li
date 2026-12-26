@@ -32,17 +32,19 @@ function MealsLayout() {
           <h1 className="meals-title">Meal planner</h1>
           <p className="meals-tagline">Recipes, weekly plans, and shopping lists</p>
         </header>
+        {/* Relative paths: this layout is mounted on /meals/*, and React Router 7
+            matches descendant routes against the remaining splat segment. */}
         <Routes>
-          <Route path="/meals" element={<Navigate to="/meals/planner" replace />} />
-          <Route path="/meals/ingredients" element={<IngredientsPage />} />
-          <Route path="/meals/recipes" element={<RecipesPage />} />
-          <Route path="/meals/recipes/new" element={<RecipeEditPage />} />
-          <Route path="/meals/recipes/import" element={<RecipeImportPage />} />
-          <Route path="/meals/recipes/:id/edit" element={<RecipeEditPage />} />
-          <Route path="/meals/planner" element={<WeeklyPlannerPage />} />
-          <Route path="/meals/planner/:planId" element={<WeeklyPlannerPage />} />
-          <Route path="/meals/shopping" element={<ShoppingListPage />} />
-          <Route path="/meals/shopping/:planId" element={<ShoppingListPage />} />
+          <Route index element={<Navigate to="planner" replace />} />
+          <Route path="ingredients" element={<IngredientsPage />} />
+          <Route path="recipes" element={<RecipesPage />} />
+          <Route path="recipes/new" element={<RecipeEditPage />} />
+          <Route path="recipes/import" element={<RecipeImportPage />} />
+          <Route path="recipes/:id/edit" element={<RecipeEditPage />} />
+          <Route path="planner" element={<WeeklyPlannerPage />} />
+          <Route path="planner/:planId" element={<WeeklyPlannerPage />} />
+          <Route path="shopping" element={<ShoppingListPage />} />
+          <Route path="shopping/:planId" element={<ShoppingListPage />} />
         </Routes>
       </main>
       <nav className="meals-bottom-nav" aria-label="Meal planner sections">
