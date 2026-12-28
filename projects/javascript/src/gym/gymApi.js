@@ -78,6 +78,17 @@ const gymRemoteStore = {
   deleteLog(id) {
     return request(gymApiUrl('logs', { id }), { method: 'DELETE' }).then(() => null);
   },
+
+  fetchExercises() {
+    return request(gymApiUrl('exercises')).then((d) => d.exercises || []);
+  },
+
+  addExercise(payload) {
+    return request(gymApiUrl('exercises'), {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }).then((d) => d.exercise);
+  },
 };
 
 export const gymStore = isGymDemo ? gymLocalStore : gymRemoteStore;

@@ -5,6 +5,7 @@ import { groupExercisesByCategory } from './gymExercises';
 import { formatWeekLabel, parseIsoDate } from './gymDates';
 import { countSectionsComplete, sectionProgress } from './gymStats';
 import { useCurrentWeekStart } from './useCurrentWeekStart';
+import { useGymExercises } from './useGymExercises';
 import { useGymWeek } from './useGymWeek';
 
 const EMPTY = [];
@@ -22,10 +23,12 @@ function GymWeekPage({ onError }) {
     weekStart,
     onError,
   );
+  const { exercises, exercisesLoading } = useGymExercises(onError);
   // { exercise, log? } while the value sheet is open.
   const [sheet, setSheet] = useState(null);
+  const busy = loading || exercisesLoading;
 
-  const groups = useMemo(() => groupExercisesByCategory(), []);
+  const groups = useMemo(() => groupExercisesByCategory(exercises), [exercises]);
   const sections = countSectionsComplete(groups, logsBySlug);
   const allSectionsDone = sections.total > 0 && sections.complete === sections.total;
   const closeSheet = useCallback(() => setSheet(null), []);
@@ -72,7 +75,7 @@ function GymWeekPage({ onError }) {
         </div>
       </header>
 
-      <div className={`gym-sections${loading ? ' gym-sections--loading' : ''}`} aria-busy={loading}>
+      <div className={`gym-sections${busy ? ' gym-sections--loading' : ''}`} aria-busy={busy}>
         {groups.map((group) => {
           const progress = sectionProgress(group, logsBySlug);
           return (

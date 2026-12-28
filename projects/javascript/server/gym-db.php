@@ -2,8 +2,9 @@
 /**
  * Gym tracker — shared DB, auth, and validation helpers for gym-api.php.
  *
- * Exercises themselves live in the frontend config (src/gym/gymExercises.js);
- * the server only stores one row per completed exercise ("log").
+ * Built-in exercises live in the frontend config (src/gym/gymExercises.js).
+ * Exercises added from the stats page are stored in gym_custom_exercises.
+ * Completions are one row per log in gym_logs.
  */
 
 function gym_send_json_cors($methods = 'GET, POST, PATCH, DELETE, OPTIONS') {
@@ -111,6 +112,92 @@ function gym_ensure_tables($conn) {
         INDEX idx_gym_logs_date (performed_on),
         INDEX idx_gym_logs_slug (exercise_slug, id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+
+    $conn->query('CREATE TABLE IF NOT EXISTS gym_custom_exercises (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        slug VARCHAR(48) NOT NULL,
+        name VARCHAR(80) NOT NULL,
+        category VARCHAR(32) NOT NULL,
+        track_kind VARCHAR(16) NOT NULL DEFAULT \'\',
+        unit VARCHAR(8) NOT NULL DEFAULT \'\',
+        step DECIMAL(8, 2) NOT NULL DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uk_gym_custom_slug (slug),
+        INDEX idx_gym_custom_category (category, id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+}
+
+/** Category ids the add-exercise form may use. Keep in sync with GYM_CATEGORIES. */
+function gym_category_ids() {
+    return ['cardio', 'lower', 'upper', 'hang', 'classes', 'recovery'];
+}
+
+/**
+ * Built-in slugs and names. A new exercise must not reuse either, or old logs
+ * would attach to the wrong row. Keep in sync with GYM_EXERCISES.
+ */
+function gym_builtin_exercises() {
+    return [
+        ['slug' => 'walk-warm-up', 'name' => 'Walk warm-up'],
+        ['slug' => 'bike', 'name' => 'Bike'],
+        ['slug' => 'arm-bike', 'name' => 'Arm bike'],
+        ['slug' => 'stretch', 'name' => 'Stretch'],
+        ['slug' => 'leg-extension', 'name' => 'Leg extension'],
+        ['slug' => 'leg-press', 'name' => 'Leg press'],
+        ['slug' => 'hip-abduction', 'name' => 'Hip abduction'],
+        ['slug' => 'hip-adduction', 'name' => 'Hip adduction'],
+        ['slug' => 'hip-thrust', 'name' => 'Hip thrusts'],
+        ['slug' => 'heel-raise', 'name' => 'Heel raises'],
+        ['slug' => 'squat', 'name' => 'Squats'],
+        ['slug' => 'deadlift', 'name' => 'Deadlifts'],
+        ['slug' => 'shoulder-press', 'name' => 'Shoulder press'],
+        ['slug' => 'row-pull', 'name' => 'Row pulls'],
+        ['slug' => 'ab-crunch-machine', 'name' => 'Ab crunch machine'],
+        ['slug' => 'scapular-punch', 'name' => 'Scapular punch stabilizers'],
+        ['slug' => 'dead-hang', 'name' => 'Dead hangs'],
+        ['slug' => 'hanging-l-sit', 'name' => 'Hanging L-sit'],
+        ['slug' => 'scapular-pull-up', 'name' => 'Scapular pull-ups'],
+        ['slug' => 'yoga', 'name' => 'Yoga'],
+        ['slug' => 'flying-trapeze', 'name' => 'Flying trapeze'],
+        ['slug' => 'theragun', 'name' => 'Theragun'],
+        ['slug' => 'boots', 'name' => 'Boots'],
+        ['slug' => 'shake-plate', 'name' => 'Shake plate'],
+        ['slug' => 'sauna-steam', 'name' => 'Sauna / steam'],
+    ];
+}
+
+function gym_normalize_exercise_name($name) {
+    $clean = preg_replace('/\s+/', ' ', trim((string) $name));
+    return is_string($clean) ? $clean : '';
+}
+
+/** Lowercase slug from a display name. Falls back to "exercise" if nothing usable remains. */
+function gym_slug_from_name($name) {
+    $ascii = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', gym_normalize_exercise_name($name));
+    if ($ascii === false) {
+        $ascii = gym_normalize_exercise_name($name);
+    }
+    $slug = strtolower($ascii);
+    $slug = preg_replace('/[^a-z0-9]+/', '-', $slug);
+    $slug = trim((string) $slug, '-');
+    $slug = substr($slug, 0, 40);
+    return $slug !== '' ? $slug : 'exercise';
+}
+
+function gym_custom_exercise_from_row($row) {
+    $exercise = [
+        'slug' => $row['slug'],
+        'name' => $row['name'],
+        'category' => $row['category'],
+    ];
+    if ($row['track_kind'] === 'weight' || $row['track_kind'] === 'time') {
+        $exercise['track'] = [
+            'kind' => $row['track_kind'],
+            'unit' => $row['unit'],
+            'step' => (float) $row['step'],
+        ];
+    }
+    return $exercise;
 }
 
 /** Default gym passcode when the server .env does not set GYM_ADMIN_PASSWORD. */

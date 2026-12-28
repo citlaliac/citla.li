@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import GymAddExerciseForm from './GymAddExerciseForm';
 import { gymStore } from './gymApi';
-import { GYM_EXERCISES, groupExercisesByCategory } from './gymExercises';
+import { groupExercisesByCategory } from './gymExercises';
 import { RANGE_KINDS, getRange, parseIsoDate, shiftAnchor } from './gymDates';
 import GymValueStats from './GymValueStats';
 import { summarizeLogs, summarizeSection } from './gymStats';
+import { useGymExercises } from './useGymExercises';
 
 const KIND_LABELS = { week: 'Week', month: 'Month', year: 'Year' };
 
@@ -28,9 +30,11 @@ function GymStatsPage({ onError, onSignOut }) {
   const [anchor, setAnchor] = useState(() => new Date());
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { exercises, exercisesLoading, addExercise } = useGymExercises(onError);
 
   const range = useMemo(() => getRange(kind, anchor), [kind, anchor]);
   const isCurrentOrFuture = parseIsoDate(range.end) >= new Date(new Date().toDateString());
+  const busy = loading || exercisesLoading;
 
   useEffect(() => {
     let cancelled = false;
@@ -45,8 +49,8 @@ function GymStatsPage({ onError, onSignOut }) {
     };
   }, [range.start, range.end, onError]);
 
-  const summaries = useMemo(() => summarizeLogs(GYM_EXERCISES, logs, range), [logs, range]);
-  const groups = useMemo(() => groupExercisesByCategory(), []);
+  const summaries = useMemo(() => summarizeLogs(exercises, logs, range), [exercises, logs, range]);
+  const groups = useMemo(() => groupExercisesByCategory(exercises), [exercises]);
 
   const changeKind = (nextKind) => {
     setKind(nextKind);
@@ -100,7 +104,7 @@ function GymStatsPage({ onError, onSignOut }) {
         </button>
       </div>
 
-      <div className={`gym-sections${loading ? ' gym-sections--loading' : ''}`} aria-busy={loading}>
+      <div className={`gym-sections${busy ? ' gym-sections--loading' : ''}`} aria-busy={busy}>
         {groups.map((group) => {
           const section = summarizeSection(group, summaries, range);
           // Exercise bars are relative to the most-done exercise in the section.
@@ -156,6 +160,8 @@ function GymStatsPage({ onError, onSignOut }) {
           );
         })}
       </div>
+
+      <GymAddExerciseForm exercises={exercises} onAdd={addExercise} />
 
       <button type="button" className="gym-btn gym-btn--ghost gym-signout" onClick={onSignOut}>
         Sign out

@@ -1,5 +1,7 @@
 /**
- * The exercise list for /gym. Edit this file and push to change what shows up.
+ * Built-in exercise list for /gym. Extra exercises added from stats are saved
+ * separately and merged on top of this list. Edit this file and push to change
+ * the built-in set.
  *
  * Each category (section):
  *   id          Stable id referenced by exercises below.
@@ -92,4 +94,106 @@ export function groupExercisesByCategory(exercises = GYM_EXERCISES, categories =
   const other = exercises.filter((e) => !known.has(e.category));
   if (other.length) groups.push({ id: 'other', label: 'Other', weeklyGoal: 0, exercises: other });
   return groups.filter((g) => g.exercises.length > 0);
+}
+
+/** Tracking choices the add-exercise form can save. */
+export const GYM_TRACK_KINDS = ['none', 'weight', 'time'];
+
+/** Time units a new exercise can use. */
+export const GYM_TIME_UNITS = ['min', 'sec'];
+
+/**
+ * Weight/time settings for a new exercise.
+ * Weight is always pounds. Time is minutes or seconds, chosen on the form.
+ * @param {'none'|'weight'|'time'} kind
+ * @param {'min'|'sec'} [unit]
+ * @returns {{ kind: string, unit: string, step: number }|null}
+ */
+export function trackForKind(kind, unit) {
+  if (kind === 'weight') return POUNDS;
+  if (kind === 'time' && unit === 'sec') return SECONDS;
+  if (kind === 'time' && unit === 'min') return MINUTES;
+  return null;
+}
+
+/** Trim and collapse spaces so "  Lat   pulldown " and "Lat pulldown" match. */
+export function normalizeExerciseName(name) {
+  return String(name ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Stable slug from a display name. Accents are stripped so the API slug rule
+ * (lowercase letters, numbers, dashes, max 48) still holds.
+ */
+export function slugFromName(name) {
+  const slug = normalizeExerciseName(name)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return slug || 'exercise';
+}
+
+/**
+ * Pick a slug that is not already used by a built-in or saved exercise.
+ * @param {string} base
+ * @param {Iterable<string>} taken
+ */
+export function uniqueExerciseSlug(base, taken) {
+  const used = taken instanceof Set ? taken : new Set(taken);
+  if (!used.has(base)) return base;
+  let n = 2;
+  while (n < 1000) {
+    const suffix = `-${n}`;
+    const candidate = `${base.slice(0, 48 - suffix.length)}${suffix}`;
+    if (!used.has(candidate)) return candidate;
+    n += 1;
+  }
+  return `${base.slice(0, 39)}-${Date.now().toString(36)}`.slice(0, 48);
+}
+
+/**
+ * Built-in exercises plus saved ones. A saved slug that already exists is
+ * dropped so old logs stay attached to the original exercise.
+ */
+export function mergeExercises(custom = [], builtIn = GYM_EXERCISES) {
+  const seen = new Set(builtIn.map((exercise) => exercise.slug));
+  const extras = [];
+  for (const exercise of custom) {
+    if (!exercise?.slug || seen.has(exercise.slug)) continue;
+    seen.add(exercise.slug);
+    extras.push(exercise);
+  }
+  return [...builtIn, ...extras];
+}
+
+/**
+ * Validate an add-exercise payload against the current list.
+ * @returns {{ name: string, category: string, track: 'none'|'weight'|'time', unit: string|null, error?: string }}
+ */
+export function validateNewExercise({ name, category, track, unit }, existing = GYM_EXERCISES) {
+  const cleanName = normalizeExerciseName(name);
+  if (!cleanName) return { error: 'Enter a name' };
+  if (cleanName.length > 80) return { error: 'Name is too long' };
+  if (!GYM_CATEGORIES.some((item) => item.id === category)) {
+    return { error: 'Pick a category' };
+  }
+  if (!GYM_TRACK_KINDS.includes(track)) return { error: 'Pick weight, time, or none' };
+  if (track === 'time' && !GYM_TIME_UNITS.includes(unit)) {
+    return { error: 'Pick minutes or seconds' };
+  }
+  const takenName = existing.some(
+    (exercise) => exercise.name.toLowerCase() === cleanName.toLowerCase()
+  );
+  if (takenName) return { error: 'That exercise is already on the list' };
+  return {
+    name: cleanName,
+    category,
+    track,
+    unit: track === 'time' ? unit : track === 'weight' ? 'lb' : null,
+  };
 }
