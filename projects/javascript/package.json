@@ -75,7 +75,7 @@
     "qs": "^6.16.1",
     "proxy-addr": "^2.0.8",
     "follow-redirects": "^1.16.3",
-    "node-forge": "^1.4.5",
+    "node-forge": "^1.5.0",
     "shell-quote": "^1.12.0",
     "http-proxy-middleware": "^2.0.12",
     "launch-editor": "^2.14.2",
