@@ -3,6 +3,10 @@ import {
   GYM_EXERCISES,
   MAX_BOXES_PER_WEEK,
   groupExercisesByCategory,
+  mergeExercises,
+  slugFromName,
+  uniqueExerciseSlug,
+  validateNewExercise,
 } from '../gymExercises';
 
 // Guards the hand-edited exercise list so a typo fails CI instead of breaking /gym.
@@ -53,4 +57,48 @@ test('groupExercisesByCategory keeps category order and buckets unknowns in Othe
     GYM_CATEGORIES
   );
   expect(groups.map((g) => g.id)).toEqual(['cardio', 'recovery', 'other']);
+});
+
+test('slugFromName makes an API-safe id and uniqueExerciseSlug avoids collisions', () => {
+  expect(slugFromName('  Lat pulldown ')).toBe('lat-pulldown');
+  expect(slugFromName('!!!')).toBe('exercise');
+  expect(uniqueExerciseSlug('stretch', ['stretch', 'stretch-2'])).toBe('stretch-3');
+});
+
+test('mergeExercises appends saved exercises and skips a built-in slug', () => {
+  const merged = mergeExercises([
+    { slug: 'stretch', name: 'Nope', category: 'cardio' },
+    { slug: 'lat-pulldown', name: 'Lat pulldown', category: 'upper' },
+  ]);
+  expect(merged.find((exercise) => exercise.slug === 'stretch').name).toBe('Stretch');
+  expect(merged[merged.length - 1].slug).toBe('lat-pulldown');
+});
+
+test('validateNewExercise rejects a blank or duplicate name', () => {
+  expect(validateNewExercise({ name: '  ', category: 'upper', track: 'weight' }).error).toBe(
+    'Enter a name'
+  );
+  expect(
+    validateNewExercise({ name: 'squats', category: 'lower', track: 'weight' }, GYM_EXERCISES).error
+  ).toBe('That exercise is already on the list');
+  expect(validateNewExercise({ name: 'Lunges', category: 'lower', track: 'none' })).toEqual({
+    name: 'Lunges',
+    category: 'lower',
+    track: 'none',
+    unit: null,
+  });
+});
+
+test('validateNewExercise asks for minutes or seconds when time is selected', () => {
+  expect(validateNewExercise({ name: 'Plank', category: 'upper', track: 'time' }).error).toBe(
+    'Pick minutes or seconds'
+  );
+  expect(
+    validateNewExercise({ name: 'Plank', category: 'upper', track: 'time', unit: 'sec' })
+  ).toEqual({
+    name: 'Plank',
+    category: 'upper',
+    track: 'time',
+    unit: 'sec',
+  });
 });

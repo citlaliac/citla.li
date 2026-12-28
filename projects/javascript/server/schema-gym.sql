@@ -21,3 +21,18 @@ CREATE TABLE IF NOT EXISTS gym_logs (
   INDEX idx_gym_logs_date (performed_on),
   INDEX idx_gym_logs_slug (exercise_slug, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Exercises added from the stats page. Built-in ones stay in gymExercises.js.
+-- track_kind is weight, time, or empty for a plain checkbox.
+CREATE TABLE IF NOT EXISTS gym_custom_exercises (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  slug VARCHAR(48) NOT NULL,
+  name VARCHAR(80) NOT NULL,
+  category VARCHAR(32) NOT NULL,
+  track_kind VARCHAR(16) NOT NULL DEFAULT '',
+  unit VARCHAR(8) NOT NULL DEFAULT '',
+  step DECIMAL(8, 2) NOT NULL DEFAULT 0,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_gym_custom_slug (slug),
+  INDEX idx_gym_custom_category (category, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

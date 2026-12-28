@@ -8,6 +8,8 @@
  *   PATCH  ?resource=logs&id=               { value, unit? }
  *   DELETE ?resource=logs&id=
  *   GET    ?resource=last-values            most recent weight/time per exercise
+ *   GET    ?resource=exercises              exercises added from the stats page
+ *   POST   ?resource=exercises              { name, category, track: none|weight|time, unit? }
  */
 require_once __DIR__ . '/gym-db.php';
 
@@ -44,8 +46,11 @@ try {
         case 'last-values':
             gym_handle_last_values($conn);
             break;
+        case 'exercises':
+            gym_handle_exercises($conn, $method);
+            break;
         default:
-            gym_json_error('Unknown resource. Use resource=auth|logs|last-values', 404);
+            gym_json_error('Unknown resource. Use resource=auth|logs|last-values|exercises', 404);
     }
 } catch (Exception $e) {
     error_log('gym-api: ' . $e->getMessage());
@@ -160,4 +165,122 @@ function gym_handle_last_values($conn) {
         ];
     }
     gym_json_ok(['lastValues' => $values]);
+}
+
+/** Saved exercises, oldest first so new ones land at the bottom of their section. */
+function gym_list_custom_exercises($conn) {
+    $result = $conn->query(
+        'SELECT slug, name, category, track_kind, unit, step
+         FROM gym_custom_exercises ORDER BY id ASC'
+    );
+    $exercises = [];
+    while ($row = $result->fetch_assoc()) {
+        $exercises[] = gym_custom_exercise_from_row($row);
+    }
+    return $exercises;
+}
+
+function gym_slug_taken($conn, $slug) {
+    $stmt = $conn->prepare('SELECT id FROM gym_custom_exercises WHERE slug = ? LIMIT 1');
+    $stmt->bind_param('s', $slug);
+    $stmt->execute();
+    $taken = (bool) $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    return $taken;
+}
+
+function gym_unique_custom_slug($conn, $base) {
+    $reserved = [];
+    foreach (gym_builtin_exercises() as $exercise) {
+        $reserved[$exercise['slug']] = true;
+    }
+    $candidate = $base;
+    $n = 2;
+    while (isset($reserved[$candidate]) || gym_slug_taken($conn, $candidate)) {
+        $suffix = '-' . $n;
+        $candidate = substr($base, 0, 48 - strlen($suffix)) . $suffix;
+        $n += 1;
+        if ($n > 1000) {
+            gym_json_error('Could not make a unique id for that name');
+        }
+    }
+    return $candidate;
+}
+
+function gym_name_taken($conn, $name) {
+    $needle = strtolower($name);
+    foreach (gym_builtin_exercises() as $exercise) {
+        if (strtolower($exercise['name']) === $needle) {
+            return true;
+        }
+    }
+    $result = $conn->query('SELECT name FROM gym_custom_exercises');
+    while ($row = $result->fetch_assoc()) {
+        if (strtolower($row['name']) === $needle) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * List or create exercises added from the stats page.
+ * Weight saves as pounds with a step of 5. Time saves as minutes or seconds with a step of 5.
+ */
+function gym_handle_exercises($conn, $method) {
+    if ($method === 'GET') {
+        gym_json_ok(['exercises' => gym_list_custom_exercises($conn)]);
+    }
+
+    if ($method === 'POST') {
+        $body = gym_read_json_body();
+        $name = gym_normalize_exercise_name($body['name'] ?? '');
+        $category = (string) ($body['category'] ?? '');
+        $track = (string) ($body['track'] ?? '');
+
+        if ($name === '') {
+            gym_json_error('Enter a name');
+        }
+        if (strlen($name) > 80) {
+            gym_json_error('Name is too long');
+        }
+        if (!in_array($category, gym_category_ids(), true)) {
+            gym_json_error('Pick a category');
+        }
+        if (!in_array($track, ['none', 'weight', 'time'], true)) {
+            gym_json_error('Pick weight, time, or none');
+        }
+        $timeUnit = (string) ($body['unit'] ?? '');
+        if ($track === 'time' && !in_array($timeUnit, ['min', 'sec'], true)) {
+            gym_json_error('Pick minutes or seconds');
+        }
+        if (gym_name_taken($conn, $name)) {
+            gym_json_error('That exercise is already on the list');
+        }
+
+        $slug = gym_unique_custom_slug($conn, gym_slug_from_name($name));
+        $trackKind = $track === 'none' ? '' : $track;
+        $unit = $track === 'weight' ? 'lb' : ($track === 'time' ? $timeUnit : '');
+        $step = $track === 'none' ? 0 : 5;
+
+        $stmt = $conn->prepare(
+            'INSERT INTO gym_custom_exercises (slug, name, category, track_kind, unit, step)
+             VALUES (?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->bind_param('sssssd', $slug, $name, $category, $trackKind, $unit, $step);
+        $stmt->execute();
+        $stmt->close();
+
+        $exercise = [
+            'slug' => $slug,
+            'name' => $name,
+            'category' => $category,
+        ];
+        if ($trackKind !== '') {
+            $exercise['track'] = ['kind' => $trackKind, 'unit' => $unit, 'step' => $step];
+        }
+        gym_json_ok(['exercise' => $exercise]);
+    }
+
+    gym_json_error('Method not allowed', 405);
 }

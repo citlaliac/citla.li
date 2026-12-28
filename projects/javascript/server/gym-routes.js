@@ -7,6 +7,8 @@
  *   PATCH  /api/gym/logs/:id          { value, unit? }
  *   DELETE /api/gym/logs/:id
  *   GET    /api/gym/last-values       most recent weight/time per exercise
+ *   GET    /api/gym/exercises         exercises added from the stats page
+ *   POST   /api/gym/exercises         { name, category, track: none|weight|time }
  */
 const express = require('express');
 const crypto = require('crypto');
@@ -96,6 +98,107 @@ function toIsoDate(value) {
   const m = String(value.getMonth() + 1).padStart(2, '0');
   const d = String(value.getDate()).padStart(2, '0');
   return `${value.getFullYear()}-${m}-${d}`;
+}
+
+/** Keep in sync with GYM_CATEGORIES in gymExercises.js. */
+const GYM_CATEGORY_IDS = ['cardio', 'lower', 'upper', 'hang', 'classes', 'recovery'];
+
+/** Keep in sync with GYM_EXERCISES so a new name or slug cannot collide with a built-in. */
+const GYM_BUILTIN_EXERCISES = [
+  { slug: 'walk-warm-up', name: 'Walk warm-up' },
+  { slug: 'bike', name: 'Bike' },
+  { slug: 'arm-bike', name: 'Arm bike' },
+  { slug: 'stretch', name: 'Stretch' },
+  { slug: 'leg-extension', name: 'Leg extension' },
+  { slug: 'leg-press', name: 'Leg press' },
+  { slug: 'hip-abduction', name: 'Hip abduction' },
+  { slug: 'hip-adduction', name: 'Hip adduction' },
+  { slug: 'hip-thrust', name: 'Hip thrusts' },
+  { slug: 'heel-raise', name: 'Heel raises' },
+  { slug: 'squat', name: 'Squats' },
+  { slug: 'deadlift', name: 'Deadlifts' },
+  { slug: 'shoulder-press', name: 'Shoulder press' },
+  { slug: 'row-pull', name: 'Row pulls' },
+  { slug: 'ab-crunch-machine', name: 'Ab crunch machine' },
+  { slug: 'scapular-punch', name: 'Scapular punch stabilizers' },
+  { slug: 'dead-hang', name: 'Dead hangs' },
+  { slug: 'hanging-l-sit', name: 'Hanging L-sit' },
+  { slug: 'scapular-pull-up', name: 'Scapular pull-ups' },
+  { slug: 'yoga', name: 'Yoga' },
+  { slug: 'flying-trapeze', name: 'Flying trapeze' },
+  { slug: 'theragun', name: 'Theragun' },
+  { slug: 'boots', name: 'Boots' },
+  { slug: 'shake-plate', name: 'Shake plate' },
+  { slug: 'sauna-steam', name: 'Sauna / steam' },
+];
+
+function normalizeExerciseName(name) {
+  return String(name ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function slugFromName(name) {
+  const slug = normalizeExerciseName(name)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return slug || 'exercise';
+}
+
+function customExerciseFromRow(row) {
+  const exercise = {
+    slug: row.slug,
+    name: row.name,
+    category: row.category,
+  };
+  if (row.track_kind === 'weight' || row.track_kind === 'time') {
+    exercise.track = {
+      kind: row.track_kind,
+      unit: row.unit,
+      step: Number(row.step),
+    };
+  }
+  return exercise;
+}
+
+async function listCustomExercises(connection) {
+  const [rows] = await connection.execute(
+    `SELECT slug, name, category, track_kind, unit, step
+     FROM gym_custom_exercises ORDER BY id ASC`
+  );
+  return rows.map(customExerciseFromRow);
+}
+
+async function customSlugTaken(connection, slug) {
+  const [rows] = await connection.execute(
+    'SELECT id FROM gym_custom_exercises WHERE slug = ? LIMIT 1',
+    [slug]
+  );
+  return rows.length > 0;
+}
+
+async function uniqueCustomSlug(connection, base) {
+  const reserved = new Set(GYM_BUILTIN_EXERCISES.map((exercise) => exercise.slug));
+  let candidate = base;
+  let n = 2;
+  while (reserved.has(candidate) || (await customSlugTaken(connection, candidate))) {
+    const suffix = `-${n}`;
+    candidate = `${base.slice(0, 48 - suffix.length)}${suffix}`;
+    n += 1;
+    if (n > 1000) return null;
+  }
+  return candidate;
+}
+
+async function exerciseNameTaken(connection, name) {
+  const needle = name.toLowerCase();
+  if (GYM_BUILTIN_EXERCISES.some((exercise) => exercise.name.toLowerCase() === needle)) return true;
+  const [rows] = await connection.execute('SELECT name FROM gym_custom_exercises');
+  return rows.some((row) => String(row.name).toLowerCase() === needle);
 }
 
 function logFromRow(row) {
@@ -224,6 +327,51 @@ function registerGymRoutes(app, getConnection) {
     try {
       await req.gymDb.execute('DELETE FROM gym_logs WHERE id = ?', [Number(req.params.id)]);
       return jsonOk(res);
+    } catch (err) {
+      return jsonError(res, err.message, 500);
+    }
+  });
+
+  router.get('/exercises', async (req, res) => {
+    try {
+      return jsonOk(res, { exercises: await listCustomExercises(req.gymDb) });
+    } catch (err) {
+      return jsonError(res, err.message, 500);
+    }
+  });
+
+  // Weight is stored as pounds. Time is minutes or seconds. Both use a step of 5.
+  router.post('/exercises', async (req, res) => {
+    try {
+      const name = normalizeExerciseName(req.body?.name);
+      const category = String(req.body?.category || '');
+      const track = String(req.body?.track || '');
+      const timeUnit = String(req.body?.unit || '');
+      if (!name) return jsonError(res, 'Enter a name');
+      if (name.length > 80) return jsonError(res, 'Name is too long');
+      if (!GYM_CATEGORY_IDS.includes(category)) return jsonError(res, 'Pick a category');
+      if (!['none', 'weight', 'time'].includes(track)) {
+        return jsonError(res, 'Pick weight, time, or none');
+      }
+      if (track === 'time' && !['min', 'sec'].includes(timeUnit)) {
+        return jsonError(res, 'Pick minutes or seconds');
+      }
+      if (await exerciseNameTaken(req.gymDb, name)) {
+        return jsonError(res, 'That exercise is already on the list');
+      }
+      const slug = await uniqueCustomSlug(req.gymDb, slugFromName(name));
+      if (!slug) return jsonError(res, 'Could not make a unique id for that name');
+      const trackKind = track === 'none' ? '' : track;
+      const unit = track === 'weight' ? 'lb' : track === 'time' ? timeUnit : '';
+      const step = track === 'none' ? 0 : 5;
+      await req.gymDb.execute(
+        `INSERT INTO gym_custom_exercises (slug, name, category, track_kind, unit, step)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [slug, name, category, trackKind, unit, step]
+      );
+      const exercise = { slug, name, category };
+      if (trackKind) exercise.track = { kind: trackKind, unit, step };
+      return jsonOk(res, { exercise });
     } catch (err) {
       return jsonError(res, err.message, 500);
     }

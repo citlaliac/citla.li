@@ -82,8 +82,8 @@ Tables seed from `schema-finance.sql` on first request. Production: `finance-api
 
 ## Gym tracker (local dev)
 
-Private module at `/gym` (not linked from site nav). Mirrors `gym-api.php`. Exercises are defined in
-`src/gym/gymExercises.js`; the API only stores one row per completed exercise in `gym_logs`.
+Private module at `/gym` (not linked from site nav). Mirrors `gym-api.php`. Built-in exercises are defined in
+`src/gym/gymExercises.js`. Exercises added from stats are stored in `gym_custom_exercises`. Completions are one row per exercise in `gym_logs`.
 
 | Method | Path | Notes |
 |--------|------|--------|
@@ -93,6 +93,8 @@ Private module at `/gym` (not linked from site nav). Mirrors `gym-api.php`. Exer
 | PATCH | `/api/gym/logs/:id` | Body: `{ value, unit? }` |
 | DELETE | `/api/gym/logs/:id` | |
 | GET | `/api/gym/last-values` | Latest weight/time per exercise (prefills the input) |
+| GET | `/api/gym/exercises` | Exercises added from the stats page |
+| POST | `/api/gym/exercises` | Body: `{ name, category, track, unit? }`. track is `none`, `weight`, or `time`. Time also needs unit `min` or `sec`. |
 
 Passcode: `GYM_ADMIN_PASSWORD_HASH` / `GYM_ADMIN_PASSWORD` if set, otherwise the default in `gym-db.php`. The finance password does not unlock `/gym`.
 Tables come from `schema-gym.sql` locally and `gym_ensure_tables` in production.

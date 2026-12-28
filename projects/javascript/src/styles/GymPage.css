@@ -702,6 +702,128 @@
   stroke-linejoin: round;
 }
 
+/* ---------- Add exercise (bottom of stats) ---------- */
+
+.gym-add {
+  margin-top: 1.75rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--gym-ink);
+}
+
+.gym-add-copy {
+  margin: 0.35rem 0 1rem;
+  color: var(--gym-muted);
+  font-size: 0.85rem;
+}
+
+.gym-add-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.gym-add-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.gym-add-field legend {
+  padding: 0;
+}
+
+.gym-add-track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+/* Minutes / seconds choices inside the time sheet. */
+.gym-time-unit-choices {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.gym-page .gym-btn.gym-time-unit-choice {
+  width: 100%;
+  min-height: 3.6rem;
+  border: 1.5px solid var(--gym-box-line);
+  background: transparent;
+  color: var(--gym-ink);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.gym-page .gym-btn.gym-time-unit-choice--on {
+  border-color: var(--gym-ink);
+  background: var(--gym-ink);
+  color: #fff;
+}
+
+.gym-add-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border: 1.5px solid var(--gym-box-line);
+  border-radius: var(--gym-radius);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gym-add-choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gym-add-choice--on {
+  border-color: var(--gym-ink);
+  background: var(--gym-ink);
+  color: #fff;
+}
+
+.gym-add-choice:focus-within {
+  outline: 2px solid var(--gym-ink);
+  outline-offset: 2px;
+}
+
+.gym-add-select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--gym-ink) 50%),
+    linear-gradient(135deg, var(--gym-ink) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 55%, calc(100% - 8px) 55%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  padding-right: 1.5rem;
+}
+
+.gym-add-saved {
+  margin: 0;
+  color: var(--gym-accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.gym-page .gym-btn.gym-add-submit {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .gym-add-form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .gym-add-field--wide,
+  .gym-page .gym-btn.gym-add-submit {
+    grid-column: 1 / -1;
+  }
+}
+
 .gym-page .gym-btn.gym-signout {
   display: flex;
   margin: 1.5rem auto 0;

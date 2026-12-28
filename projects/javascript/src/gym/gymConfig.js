@@ -12,7 +12,7 @@ export const isGymDemo = process.env.REACT_APP_GYM_DEMO === 'true';
 export const GYM_REMEMBER_DAYS = 90;
 
 /**
- * @param {'auth'|'logs'|'last-values'} resource
+ * @param {'auth'|'logs'|'last-values'|'exercises'} resource
  * @param {{ id?: number, action?: string, query?: Record<string,string> }} [opts]
  */
 export function gymApiUrl(resource, { id = null, action = '', query = {} } = {}) {
