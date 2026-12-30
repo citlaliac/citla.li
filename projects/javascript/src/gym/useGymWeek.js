@@ -37,7 +37,10 @@ export function useGymWeek(weekStart, onError) {
 
   const logsBySlug = useMemo(() => groupLogsBySlug(logs), [logs]);
 
-  /** Record one completion today. `value`/`unit` only for weight/time exercises. */
+  /**
+   * Record one completion today. `value`/`unit` only for weight/time exercises.
+   * Resolves to true once saved, or false if it failed and was rolled back.
+   */
   const addLog = useCallback(async (exerciseSlug, value = null, unit = null) => {
     const optimistic = {
       id: tempIdRef.current--,
@@ -57,9 +60,11 @@ export function useGymWeek(weekStart, onError) {
         unit,
       });
       setLogs((prev) => prev.map((l) => (l.id === optimistic.id ? saved : l)));
+      return true;
     } catch (err) {
       setLogs((prev) => prev.filter((l) => l.id !== optimistic.id));
       onErrorRef.current?.(err);
+      return false;
     }
   }, []);
 

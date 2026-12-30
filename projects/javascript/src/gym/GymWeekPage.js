@@ -6,6 +6,7 @@ import { formatWeekLabel, parseIsoDate } from './gymDates';
 import { countSectionsComplete, sectionProgress } from './gymStats';
 import { useCurrentWeekStart } from './useCurrentWeekStart';
 import { useGymExercises } from './useGymExercises';
+import { useGymPlan } from './useGymPlan';
 import { useGymWeek } from './useGymWeek';
 
 const EMPTY = [];
@@ -13,7 +14,8 @@ const EMPTY = [];
 /**
  * /gym — this week's checklist. Plain exercises tick on tap; weight/time
  * exercises open the value sheet first. Tapping a filled box undoes a plain
- * tick or reopens the sheet to edit/remove a value.
+ * tick or reopens the sheet to edit/remove a value. Tapping a name highlights
+ * it for this session until it gets done.
  *
  * @param {{ onError: (err: Error) => void }} props
  */
@@ -24,6 +26,7 @@ function GymWeekPage({ onError }) {
     onError,
   );
   const { exercises, exercisesLoading } = useGymExercises(onError);
+  const { planned, setPlanned } = useGymPlan(weekStart);
   // { exercise, log? } while the value sheet is open.
   const [sheet, setSheet] = useState(null);
   const busy = loading || exercisesLoading;
@@ -33,9 +36,19 @@ function GymWeekPage({ onError }) {
   const allSectionsDone = sections.total > 0 && sections.complete === sections.total;
   const closeSheet = useCallback(() => setSheet(null), []);
 
+  const handleTogglePlan = (exercise) => setPlanned(exercise.slug, !planned.has(exercise.slug));
+
+  /** Log it and drop its highlight; the highlight comes back if the save fails. */
+  const completeExercise = async (exercise, value, unit) => {
+    const wasPlanned = planned.has(exercise.slug);
+    setPlanned(exercise.slug, false);
+    const saved = await addLog(exercise.slug, value, unit);
+    if (!saved && wasPlanned) setPlanned(exercise.slug, true);
+  };
+
   const handleAdd = (exercise) => {
     if (exercise.track) setSheet({ exercise });
-    else addLog(exercise.slug);
+    else completeExercise(exercise);
   };
 
   const handleOpenLog = (exercise, log) => {
@@ -48,7 +61,7 @@ function GymWeekPage({ onError }) {
   const handleSave = (value) => {
     const { exercise, log } = sheet;
     if (log) updateLog(log.id, value, exercise.track.unit);
-    else addLog(exercise.slug, value, exercise.track.unit);
+    else completeExercise(exercise, value, exercise.track.unit);
     setSheet(null);
   };
 
@@ -105,8 +118,10 @@ function GymWeekPage({ onError }) {
                     key={exercise.slug}
                     exercise={exercise}
                     logs={logsBySlug[exercise.slug] || EMPTY}
+                    planned={planned.has(exercise.slug)}
                     onAdd={handleAdd}
                     onOpenLog={handleOpenLog}
+                    onTogglePlan={handleTogglePlan}
                   />
                 ))}
               </ul>
