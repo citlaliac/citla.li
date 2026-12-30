@@ -32,42 +32,49 @@ const SECONDS = { kind: 'time', unit: 'sec', step: 5 };
 
 /** Sections on the main page, in display order. */
 export const GYM_CATEGORIES = [
-  { id: 'cardio', label: 'Warm-up & cardio', weeklyGoal: 3 },
-  { id: 'lower', label: 'Legs & glutes', weeklyGoal: 6 },
-  { id: 'upper', label: 'Upper body & core', weeklyGoal: 4 },
-  { id: 'hang', label: 'Hangs & shoulders', weeklyGoal: 3 },
+  { id: 'warmup', label: 'Warm Up', weeklyGoal: 3 },
+  { id: 'cardio', label: 'Cardio', weeklyGoal: 0 },
+  { id: 'lower', label: 'Legs, Hips and Lower', weeklyGoal: 6 },
+  { id: 'upper', label: 'Arms, Shoulders, and above', weeklyGoal: 6 },
+  { id: 'core', label: 'Core and back', weeklyGoal: 3 },
   { id: 'classes', label: 'Classes', weeklyGoal: 0 },
   { id: 'recovery', label: 'Recovery', weeklyGoal: 3 },
 ];
 
 export const GYM_EXERCISES = [
-  // Warm-up & cardio
-  { slug: 'walk-warm-up', name: 'Walk warm-up', category: 'cardio', track: MINUTES },
-  { slug: 'bike', name: 'Bike', category: 'cardio', track: MINUTES },
-  { slug: 'arm-bike', name: 'Arm bike', category: 'cardio', track: MINUTES },
+  // Warm Up
+  { slug: 'walk-warm-up', name: 'Walk warm-up', category: 'warmup', track: MINUTES },
+  { slug: 'bike', name: 'Bike', category: 'warmup', track: MINUTES },
+  { slug: 'arm-bike', name: 'Arm bike', category: 'warmup', track: MINUTES },
   // Stretch is a plain tick: no minutes to enter.
-  { slug: 'stretch', name: 'Stretch', category: 'cardio' },
+  { slug: 'stretch', name: 'Stretch', category: 'warmup' },
 
-  // Legs & glutes
+  // Cardio
+  { slug: 'long-walk', name: 'Long walk', category: 'cardio', track: MINUTES },
+  { slug: 'run', name: 'Run', category: 'cardio', track: MINUTES },
+  { slug: 'long-bike', name: 'Long bike', category: 'cardio', track: MINUTES },
+
+  // Legs, Hips and Lower
   { slug: 'leg-extension', name: 'Leg extension', category: 'lower', track: POUNDS },
   { slug: 'leg-press', name: 'Leg press', category: 'lower', track: POUNDS },
   { slug: 'hip-abduction', name: 'Hip abduction', category: 'lower', track: POUNDS },
   { slug: 'hip-adduction', name: 'Hip adduction', category: 'lower', track: POUNDS },
   { slug: 'hip-thrust', name: 'Hip thrusts', category: 'lower', track: POUNDS },
   { slug: 'heel-raise', name: 'Heel raises', category: 'lower' },
-  { slug: 'squat', name: 'Squats', category: 'lower', track: POUNDS },
-  { slug: 'deadlift', name: 'Deadlifts', category: 'lower', track: POUNDS },
+  // These two were renamed; the slugs keep their old wording so past logs still match.
+  { slug: 'dead-hang', name: 'Full Hanging L-sit', category: 'lower', track: SECONDS },
+  { slug: 'hanging-l-sit', name: 'Forearm Sits', category: 'lower', track: SECONDS },
 
-  // Upper body & core
+  // Arms, Shoulders, and above
   { slug: 'shoulder-press', name: 'Shoulder press', category: 'upper', track: POUNDS },
   { slug: 'row-pull', name: 'Row pulls', category: 'upper', track: POUNDS },
-  { slug: 'ab-crunch-machine', name: 'Ab crunch machine', category: 'upper', track: POUNDS },
   { slug: 'scapular-punch', name: 'Scapular punch stabilizers', category: 'upper', track: POUNDS },
+  { slug: 'scapular-pull-up', name: 'Scapular pull-ups', category: 'upper' },
 
-  // Hangs & shoulders
-  { slug: 'dead-hang', name: 'Dead hangs', category: 'hang', track: SECONDS },
-  { slug: 'hanging-l-sit', name: 'Hanging L-sit', category: 'hang', track: SECONDS },
-  { slug: 'scapular-pull-up', name: 'Scapular pull-ups', category: 'hang' },
+  // Core and back
+  { slug: 'ab-crunch-machine', name: 'Ab crunch machine', category: 'core', track: POUNDS },
+  { slug: 'plank', name: 'Plank', category: 'core', track: SECONDS },
+  { slug: 'hollow-hold', name: 'Hollow hold', category: 'core', track: SECONDS },
 
   // Classes
   { slug: 'yoga', name: 'Yoga', category: 'classes' },
@@ -157,8 +164,18 @@ export function uniqueExerciseSlug(base, taken) {
 }
 
 /**
+ * Where saved exercises go when their category no longer exists.
+ * Saved rows keep the old id, so this keeps them out of "Other".
+ */
+const RETIRED_CATEGORIES = { hang: 'upper' };
+
+/** Saved exercises moved to a different category since they were added, by slug. */
+const MOVED_EXERCISES = { 'lat-pull-down': 'core' };
+
+/**
  * Built-in exercises plus saved ones. A saved slug that already exists is
- * dropped so old logs stay attached to the original exercise.
+ * dropped so old logs stay attached to the original exercise. Saved exercises
+ * that were moved, or sit in a retired category, get their new category.
  */
 export function mergeExercises(custom = [], builtIn = GYM_EXERCISES) {
   const seen = new Set(builtIn.map((exercise) => exercise.slug));
@@ -166,7 +183,11 @@ export function mergeExercises(custom = [], builtIn = GYM_EXERCISES) {
   for (const exercise of custom) {
     if (!exercise?.slug || seen.has(exercise.slug)) continue;
     seen.add(exercise.slug);
-    extras.push(exercise);
+    const category =
+      MOVED_EXERCISES[exercise.slug] ??
+      RETIRED_CATEGORIES[exercise.category] ??
+      exercise.category;
+    extras.push({ ...exercise, category });
   }
   return [...builtIn, ...extras];
 }
