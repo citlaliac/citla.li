@@ -5,23 +5,37 @@ import { formatBoxValue } from './gymStats';
 /**
  * One exercise with its week of checkboxes. Boxes fill left to right in the
  * order things were done. Goals live on the section, not the exercise.
+ * Tapping the name highlights the row as planned for this session.
  *
  * @param {{
  *   exercise: object,
  *   logs: object[],
+ *   planned: boolean,
  *   onAdd: (exercise: object) => void,
  *   onOpenLog: (exercise: object, log: object) => void,
+ *   onTogglePlan: (exercise: object) => void,
  * }} props
  */
-function GymExerciseRow({ exercise, logs, onAdd, onOpenLog }) {
+function GymExerciseRow({ exercise, logs, planned, onAdd, onOpenLog, onTogglePlan }) {
   const done = logs.length;
   const boxCount = Math.max(MAX_BOXES_PER_WEEK, done);
   const unit = exercise.track?.unit;
+  const rowClass = ['gym-row', done > 0 && 'gym-row--active', planned && 'gym-row--planned']
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <li className={`gym-row${done > 0 ? ' gym-row--active' : ''}`}>
+    <li className={rowClass}>
       <div className="gym-row-head">
-        <span className="gym-row-name">{exercise.name}</span>
+        <button
+          type="button"
+          className="gym-row-name gym-row-plan"
+          aria-pressed={planned}
+          aria-label={`Plan ${exercise.name} for this session`}
+          onClick={() => onTogglePlan(exercise)}
+        >
+          {exercise.name}
+        </button>
         <span className="gym-row-count" aria-label={`${done} this week`}>
           {done > 0 ? `${done}×` : ''}
           {unit && <span className="gym-row-unit">{done > 0 ? ` · ${unit}` : unit}</span>}
