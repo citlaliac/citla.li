@@ -74,12 +74,30 @@ test('mergeExercises appends saved exercises and skips a built-in slug', () => {
   expect(merged[merged.length - 1].slug).toBe('lat-pulldown');
 });
 
+test('mergeExercises moves saved exercises out of a retired category', () => {
+  const merged = mergeExercises([
+    { slug: 'shoulder-open-books', name: 'Shoulder open books', category: 'hang' },
+  ]);
+  expect(merged[merged.length - 1].category).toBe('upper');
+  expect(groupExercisesByCategory(merged).some((group) => group.id === 'other')).toBe(false);
+});
+
+test('mergeExercises applies per-exercise category moves', () => {
+  const merged = mergeExercises([
+    { slug: slugFromName('Lat pull down'), name: 'Lat pull down', category: 'upper' },
+    { slug: slugFromName('Bicep curl'), name: 'Bicep curl', category: 'upper' },
+  ]);
+  const categoryOf = (name) => merged.find((exercise) => exercise.name === name).category;
+  expect(categoryOf('Lat pull down')).toBe('core');
+  expect(categoryOf('Bicep curl')).toBe('upper');
+});
+
 test('validateNewExercise rejects a blank or duplicate name', () => {
   expect(validateNewExercise({ name: '  ', category: 'upper', track: 'weight' }).error).toBe(
     'Enter a name'
   );
   expect(
-    validateNewExercise({ name: 'squats', category: 'lower', track: 'weight' }, GYM_EXERCISES).error
+    validateNewExercise({ name: 'heel raises', category: 'lower', track: 'weight' }, GYM_EXERCISES).error
   ).toBe('That exercise is already on the list');
   expect(validateNewExercise({ name: 'Lunges', category: 'lower', track: 'none' })).toEqual({
     name: 'Lunges',
@@ -90,13 +108,13 @@ test('validateNewExercise rejects a blank or duplicate name', () => {
 });
 
 test('validateNewExercise asks for minutes or seconds when time is selected', () => {
-  expect(validateNewExercise({ name: 'Plank', category: 'upper', track: 'time' }).error).toBe(
+  expect(validateNewExercise({ name: 'Side plank', category: 'upper', track: 'time' }).error).toBe(
     'Pick minutes or seconds'
   );
   expect(
-    validateNewExercise({ name: 'Plank', category: 'upper', track: 'time', unit: 'sec' })
+    validateNewExercise({ name: 'Side plank', category: 'upper', track: 'time', unit: 'sec' })
   ).toEqual({
-    name: 'Plank',
+    name: 'Side plank',
     category: 'upper',
     track: 'time',
     unit: 'sec',

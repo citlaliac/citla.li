@@ -101,7 +101,7 @@ function toIsoDate(value) {
 }
 
 /** Keep in sync with GYM_CATEGORIES in gymExercises.js. */
-const GYM_CATEGORY_IDS = ['cardio', 'lower', 'upper', 'hang', 'classes', 'recovery'];
+const GYM_CATEGORY_IDS = ['warmup', 'cardio', 'lower', 'upper', 'core', 'classes', 'recovery'];
 
 /** Keep in sync with GYM_EXERCISES so a new name or slug cannot collide with a built-in. */
 const GYM_BUILTIN_EXERCISES = [
@@ -109,20 +109,24 @@ const GYM_BUILTIN_EXERCISES = [
   { slug: 'bike', name: 'Bike' },
   { slug: 'arm-bike', name: 'Arm bike' },
   { slug: 'stretch', name: 'Stretch' },
+  { slug: 'long-walk', name: 'Long walk' },
+  { slug: 'run', name: 'Run' },
+  { slug: 'long-bike', name: 'Long bike' },
   { slug: 'leg-extension', name: 'Leg extension' },
   { slug: 'leg-press', name: 'Leg press' },
   { slug: 'hip-abduction', name: 'Hip abduction' },
   { slug: 'hip-adduction', name: 'Hip adduction' },
   { slug: 'hip-thrust', name: 'Hip thrusts' },
   { slug: 'heel-raise', name: 'Heel raises' },
-  { slug: 'squat', name: 'Squats' },
-  { slug: 'deadlift', name: 'Deadlifts' },
   { slug: 'shoulder-press', name: 'Shoulder press' },
   { slug: 'row-pull', name: 'Row pulls' },
   { slug: 'ab-crunch-machine', name: 'Ab crunch machine' },
+  { slug: 'plank', name: 'Plank' },
+  { slug: 'hollow-hold', name: 'Hollow hold' },
   { slug: 'scapular-punch', name: 'Scapular punch stabilizers' },
-  { slug: 'dead-hang', name: 'Dead hangs' },
-  { slug: 'hanging-l-sit', name: 'Hanging L-sit' },
+  // Renamed; slugs keep their old wording so past logs still match.
+  { slug: 'dead-hang', name: 'Full Hanging L-sit' },
+  { slug: 'hanging-l-sit', name: 'Forearm Sits' },
   { slug: 'scapular-pull-up', name: 'Scapular pull-ups' },
   { slug: 'yoga', name: 'Yoga' },
   { slug: 'flying-trapeze', name: 'Flying trapeze' },
